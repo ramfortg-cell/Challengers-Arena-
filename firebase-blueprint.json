@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "Profil Utilisateur",
+      "description": "Données de profil et rôle de l'utilisateur",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["MAIN_ADMIN", "ADMIN", "PLAYER"] },
+        "ageCategory": { "type": "string", "enum": ["CAT_1", "CAT_2"] },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "firstName", "lastName", "email", "role", "ageCategory", "status"]
+    },
+    "Rubric": {
+      "title": "Rubrique",
+      "description": "Catégorie de connaissances",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "Document": {
+      "title": "Document",
+      "description": "Ressource pédagogique",
+      "type": "object",
+      "properties": {
+        "rubricId": { "type": "string" },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "type": { "type": "string", "enum": ["PDF", "TEXT"] },
+        "ageCategory": { "type": "string", "enum": ["CAT_1", "CAT_2"] }
+      },
+      "required": ["rubricId", "title", "url", "type", "ageCategory"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Question d'entraînement",
+      "type": "object",
+      "properties": {
+        "rubricId": { "type": "string" },
+        "ageCategory": { "type": "string", "enum": ["CAT_1", "CAT_2"] },
+        "text": { "type": "string" },
+        "answer": { "type": "string" },
+        "options": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["rubricId", "ageCategory", "text", "answer"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Profils utilisateurs"
+    },
+    "/rubrics/{rubricId}": {
+      "schema": "Rubric",
+      "description": "Liste des rubriques"
+    },
+    "/documents/{documentId}": {
+      "schema": "Document",
+      "description": "Documents pédagogiques"
+    },
+    "/questions/{questionId}": {
+      "schema": "Question",
+      "description": "Banque de questions"
+    }
+  }
+}

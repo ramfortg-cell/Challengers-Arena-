@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['ADMIN', 'MAIN_ADMIN']; }
+    function isMainAdmin() { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'MAIN_ADMIN'; }
+    function isApproved() { return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'APPROVED'; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // User Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isOwner(userId) && 
+        incoming().role == 'PLAYER' && 
+        incoming().status == 'PENDING';
+      allow update: if (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName'])) || 
+                    (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status'])) ||
+                    (isMainAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status']));
+    }
+
+    // Rubrics
+    match /rubrics/{rubricId} {
+      allow read: if isApproved();
+      allow write: if isAdmin();
+    }
+
+    // Documents
+    match /documents/{documentId} {
+      allow read: if isApproved() && existing().ageCategory == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ageCategory;
+      allow write: if isAdmin();
+    }
+
+    // Questions
+    match /questions/{questionId} {
+      allow read: if isApproved();
+      allow write: if isAdmin();
+    }
+  }
+}
